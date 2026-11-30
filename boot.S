@@ -5,7 +5,7 @@ _start:
     mrs x0, CurrentEL
     lsr x0, x0, #2
     cmp x0, #1
-    beq .eli1_start
+    beq .el1_start
 
     mov x0, #(1 << 31)
     msr hcr_el2, x0
@@ -13,13 +13,13 @@ _start:
     mov x0, #0x3c5
     msr spsr_el2, x0
 
-    adr x0, .eli1_start
-    msr elr_eli2, 0
+    adr x0, .el1_start
+    msr elr_el2, x0
 
     eret
 
-.eli1_start:
-    ldr x0, = _stack_stop
+.el1_start:
+    ldr x0, = _stack_top
     mov sp, x0
 
     ldr x1, =__bss_start
