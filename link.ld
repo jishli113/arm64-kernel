@@ -1,6 +1,7 @@
 ENTRY(_start)
 
 SECTIONS {
+    /* Setting RAM starting address */
     . = 0x40000000;
 
     .text : {
@@ -11,6 +12,7 @@ SECTIONS {
     .data : { *(.data) }
 
     .bss : {
+        /* Ensuring BSS data is byte-aligned */
         .= ALIGN(8);
         __bss_start = .;
         *(.bss)

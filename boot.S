@@ -1,6 +1,8 @@
 .section .text.boot
+//Making _start a global recognizable function
 .global _start
 
+// Extracting privelage value, performing deprivelage if not EL1
 _start:
     mrs x0, CurrentEL
     lsr x0, x0, #2
@@ -18,6 +20,7 @@ _start:
 
     eret
 
+//Setting stack pointer, loading in values of BSS start and end into x1, x2 registers
 .el1_start:
     ldr x0, = _stack_top
     mov sp, x0
@@ -25,12 +28,15 @@ _start:
     ldr x1, =__bss_start
     ldr x2, =__bss_end
 
+//Zeroing out BSS (global and static) memory values to prevent unwanted data leakage 
 .zero_bss:
     cmp x1, x2
     bge .call_kernel
+    //Stores zero value register vlaue into x1, then moves it to the start of the next byte
     str xzr, [x1], #8
     b   .zero_bss
 
+//Jumps into main kernel function
 .call_kernel:
     bl kernel_main
     b   .
