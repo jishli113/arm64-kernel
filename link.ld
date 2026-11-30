@@ -13,7 +13,7 @@ SECTIONS {
 
     .bss : {
         /* Ensuring BSS data is byte-aligned */
-        .= ALIGN(8);
+        . = ALIGN(8);
         __bss_start = .;
         *(.bss)
         __bss_end = .;
