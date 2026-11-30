@@ -9,18 +9,21 @@ ASFLAGS  = -g
 CXXFLAGS = -g -ffreestanding -fno-exceptions -fno-rtti -fno-stack-protector -Wall -Wextra
 LDFLAGS  = -T link.ld
 
-TARGET  = kernel.elf
-OBJS    = boot.o kernel.o
+BUILD   = build
+TARGET  = $(BUILD)/kernel.elf
+OBJS    = $(BUILD)/boot/boot.o $(BUILD)/kernel/kernel.o
 
 all: $(TARGET)
 
 $(TARGET): $(OBJS) link.ld
 	$(LD) $(LDFLAGS) -o $@ $(OBJS)
 
-%.o: %.S
+$(BUILD)/%.o: %.S
+	@mkdir -p $(dir $@)
 	$(AS) $(ASFLAGS) -o $@ $<
 
-%.o: %.cpp
+$(BUILD)/%.o: %.cpp
+	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
 run: $(TARGET)
@@ -35,7 +38,7 @@ dump: $(TARGET)
 	$(OBJDUMP) -d $(TARGET)
 
 clean:
-	rm -f $(OBJS) $(TARGET)
+	rm -rf $(BUILD)
 gdb: $(TARGET)
 	qemu-system-aarch64 \
 		-M virt \
