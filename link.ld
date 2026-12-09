@@ -5,22 +5,37 @@ SECTIONS {
     . = 0x40000000;
 
     .text : {
-        *(.text.boot)
+        KEEP(*(.text.boot))
         *(.text)
+        KEEP(*(.text.vector))
+    }
+    
+    . = ALIGN(8);
+    .rodata : {
+        *(.rodata .rodata.*)
     }
 
+    . = ALIGN(8);
     .data : { *(.data) }
 
+    . = ALIGN(8);
     .bss : {
-        /* Ensuring BSS data is byte-aligned */
-        . = ALIGN(8);
         __bss_start = .;
-        *(.bss)
+        *(COMMON)
+        . = ALIGN(8);
         __bss_end = .;
     }
 
-    /* Reserve 4KB for the stack */
+    /* Reserve 16KB for the stack */
     . = ALIGN(16);
-    . += 4096;
+    __stack_bottom = .;
+    . += 0x4000;
     _stack_top = .;
+    
+    /* Reserving 1 MB for Heap */
+    . = ALIGN(8);
+    __heap_start = .;
+    . += 0x100000;
+    __heap_end = .;
+    
 }

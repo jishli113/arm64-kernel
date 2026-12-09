@@ -28,6 +28,10 @@ _start:
     ldr x1, =__bss_start
     ldr x2, =__bss_end
 
+    // Writing vector table address into VBAR
+    ldr x3, = _start_vector_table
+    msr vbar_el1, x3
+
 //Zeroing out BSS (global and static) memory values to prevent unwanted data leakage 
 .zero_bss:
     cmp x1, x2
