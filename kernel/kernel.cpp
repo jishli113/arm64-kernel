@@ -1,6 +1,8 @@
 #include "../uart/uart.hpp"
+#include "../mmu/mmu.hpp"
+#include "kernel.hpp"
 
-static const char HEX_VALS[] = "0123456789ABCDEF";
+extern const char HEX_VALS[] = "0123456789ABCDEF";
 
 extern "C" void print_register_value(uint64_t register_val) {
     uint8_t byte;
@@ -17,11 +19,7 @@ extern "C" void print_register_value(uint64_t register_val) {
 
 extern "C" void kernel_main() {
     uart_init();
+    translation_table_init();
     kprint("Hello World\n");
-    print_register_value(34);
     while (1);
-}
-
-
-extern "C" void init_mmu() {
 }

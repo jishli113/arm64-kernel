@@ -1,6 +1,5 @@
 #include <stdint.h>
-#include <cstdlib>
-#include "../kernel/kernel.cpp"
+#include "../kernel/kernel.hpp"
 #include "../uart/uart.hpp"
 
 constexpr uint64_t MEM_OP_EXCEPTION = 0b100111;
@@ -17,40 +16,49 @@ extern "C" void exception_handler(uint32_t entry_number) {
     asm volatile("mrs %0, far_el1" : "=r"(far));
     //Extracting Exception Class bits [31:26]
     uint64_t esr_exception_class = (esr >> 26) & 0x3F;
-    char* exception_class_msg;
-
+    kprint("Exception Class Reason: ");
     switch (esr_exception_class) {
         case UNK_EXCEPTION:
-            exception_class_msg = "Unknown Reason";
+            kprint("Unknown Reason");
+            break;
         case MEM_OP_EXCEPTION:
-            exception_class_msg = "Memory Operation Exception";
+            kprint("Memory Operation Exception");
+            break;
         case DATA_ABORT_SAME_EL:
-            exception_class_msg = "Data Abort Same EL";
+            kprint("Data Abort Same EL");
+            break;
         default:
-            exception_class_msg = "Unmarked Exception";
+            kprint("Unmarked Exception");
+            break;
     }
     switch(entry_number) {
         case 4:
             kprint("Synchronous Exception (current EL)");
+            break;
         case 5:
             kprint("Asynchronous IRQ Exception (current EL)");
+            break;
         case 6: 
             kprint("Asynchronous FIQ Exception (current EL)");
+            break;
         case 7:
             kprint("System Error (current EL)");
+            break;
         case 8:
             kprint("Synchronous Exception (lower EL)");
+            break;
         case 9:
             kprint("Asynchronous IRQ Exception (lower EL)");
+            break;
         case 10: 
             kprint("Asynchronous FIQ Exception (lower EL)");
+            break;
         case 11:
             kprint("System Error (lower EL)");
+            break;
     }
     kprint("ESR: ");
     print_register_value(esr);
-    kprint("Exception Class Reason: ");
-    kprint(exception_class_msg);
     kprint("ELR: ");
     print_register_value(elr);
     kprint("FAR: ");

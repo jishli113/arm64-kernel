@@ -11,7 +11,8 @@ LDFLAGS  = -T link.ld
 
 BUILD   = build
 TARGET  = $(BUILD)/kernel.elf
-OBJS    = $(BUILD)/boot/boot.o $(BUILD)/kernel/kernel.o $(BUILD)/uart/uart.o
+OBJS    = $(BUILD)/boot/boot.o $(BUILD)/kernel/kernel.o $(BUILD)/uart/uart.o $(BUILD)/vector_table/vector_table.o \
+			$(BUILD)/exceptions/exceptions.o $(BUILD)/mmu/mmu.o
 
 all: $(TARGET)
 

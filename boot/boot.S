@@ -35,10 +35,39 @@ _start:
 //Zeroing out BSS (global and static) memory values to prevent unwanted data leakage 
 .zero_bss:
     cmp x1, x2
-    bge .call_kernel
+    bge .mmu_init
     //Stores zero value register vlaue into x1, then moves it to the start of the next byte
     str xzr, [x1], #8
     b   .zero_bss
+
+.mmu_init:
+    bl translation_table_init
+    /* 
+    Setting MAIR register indices as follows:
+        0: Normal RAM (cacheable)
+        1: Device memory
+        2: Normal RAM (non-cacheable) 
+    */
+    ldr x1, =0x4400FF   
+    msr mair_el1, x1
+    bl get_tt0_address
+    msr ttbr0_el1, x0
+    // Setting granule size to 4KB and virtual address size to 48 bits
+    ldr x2, =0x10
+    msr tcr_el1, x2
+
+    dsb ish // Waiting for all previous instructions to finish (data sync)
+    tlbi vmalle1 // Invalidating all tlb 
+    dsb ish
+    isb // Finish executing all fetched instructions
+
+    mrs x3, sctlr_el1
+    orr x3, x3, #1
+    msr sctlr_el1, x3
+
+    isb // Finish executing all fetched instructions
+    
+
 
 //Jumps into main kernel function
 .call_kernel:
