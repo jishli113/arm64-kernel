@@ -5,6 +5,7 @@
 constexpr uint64_t MEM_OP_EXCEPTION = 0b100111;
 constexpr uint64_t UNK_EXCEPTION = 0b000000;
 constexpr uint64_t DATA_ABORT_SAME_EL = 0b100101;
+constexpr uint64_t SVC_EXCEPTION = 0b00010101;
 
 extern "C" void exception_handler(uint32_t entry_number) {
     // Reading value from ESR, ELR, FAR registers
@@ -19,16 +20,19 @@ extern "C" void exception_handler(uint32_t entry_number) {
     kprint("Exception Class Reason: ");
     switch (esr_exception_class) {
         case UNK_EXCEPTION:
-            kprint("Unknown Reason");
+            kprint("Unknown Reason\n");
             break;
         case MEM_OP_EXCEPTION:
-            kprint("Memory Operation Exception");
+            kprint("Memory Operation Exception\n");
             break;
         case DATA_ABORT_SAME_EL:
-            kprint("Data Abort Same EL");
+            kprint("Data Abort Same EL\n");
+            break;
+        case SVC_EXCEPTION:
+            kprint("SVC Exception\n");
             break;
         default:
-            kprint("Unmarked Exception");
+            kprint("Unmarked Exception\n");
             break;
     }
     switch(entry_number) {
@@ -57,13 +61,13 @@ extern "C" void exception_handler(uint32_t entry_number) {
             kprint("System Error (lower EL)");
             break;
     }
-    kprint("ESR: ");
+    kprint("\nESR: ");
     print_register_value(esr);
-    kprint("ELR: ");
+    kprint("\nELR: ");
     print_register_value(elr);
-    kprint("FAR: ");
+    kprint("\nFAR: ");
     print_register_value(far);
-    while (true) {
+    while (true && entry_number != 8) {
         asm volatile("wfe");
     }
 }

@@ -62,7 +62,9 @@ _start:
     isb // Finish executing all fetched instructions
 
     mrs x3, sctlr_el1
-    orr x3, x3, #1
+    mov  x4, #0x1005
+    orr  x3, x3, x4   
+    
     msr sctlr_el1, x3
 
     isb // Finish executing all fetched instructions
