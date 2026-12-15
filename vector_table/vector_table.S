@@ -38,7 +38,8 @@ _start_vector_table:
     bl exception_handler
     
     .balign 128
-    mov w0, 8
+    mov x10, x0
+    mov x0, 8
     bl exception_handler
     eret
     

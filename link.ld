@@ -25,8 +25,13 @@ SECTIONS {
         . = ALIGN(8);
         __bss_end = .;
     }
+    /* Reserve 16KB for the EL0 stack */
+    . = ALIGN(16);
+    __el0_stack_bottom = .;
+    . += 0x4000;
+    _el0_stack_top = .;
 
-    /* Reserve 16KB for the stack */
+    /* Reserve 16KB for the EL1 stack */
     . = ALIGN(16);
     __stack_bottom = .;
     . += 0x4000;

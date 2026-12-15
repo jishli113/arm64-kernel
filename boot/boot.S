@@ -7,7 +7,7 @@ _start:
     mrs x0, CurrentEL
     lsr x0, x0, #2
     cmp x0, #1
-    beq .el1_start
+    beq .el0_start
 
     mov x0, #(1 << 31)
     msr hcr_el2, x0
@@ -19,6 +19,10 @@ _start:
     msr elr_el2, x0
 
     eret
+
+.el0_start:
+    ldr x0, = _el0_stack_top
+    msr sp_el0, x0
 
 //Setting stack pointer, loading in values of BSS start and end into x1, x2 registers
 .el1_start:

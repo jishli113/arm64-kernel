@@ -35,6 +35,7 @@ extern "C" void exception_handler(uint32_t entry_number) {
             kprint("Unmarked Exception\n");
             break;
     }
+    uint64_t val;
     switch(entry_number) {
         case 4:
             kprint("Synchronous Exception (current EL)");
@@ -49,8 +50,14 @@ extern "C" void exception_handler(uint32_t entry_number) {
             kprint("System Error (current EL)");
             break;
         case 8:
-            kprint("Synchronous Exception (lower EL)");
+        {
+            asm volatile ("mov %0, x11" : "=r"(val));
+            kprint("\nSynchronous Exception (lower EL)\n");
+            kprint("EL0 Print Message: \n");
+            print_register_value(val);
+            kprint("\n");
             break;
+        }
         case 9:
             kprint("Asynchronous IRQ Exception (lower EL)");
             break;
