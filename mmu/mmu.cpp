@@ -19,6 +19,7 @@ extern "C" void translation_table_init() {
     ttram_2[0] = 0x40000401;
     ttram_2[1] = 0x40200401;
     // 0x09 is 144 MB, and since each entry is 2 MB in table 3 it is at index 72
+    tt_2[64] = 0x08000405;
     tt_2[72] = 0x09000405;
     // Setting 0x09200000 to 0x09400000 to test a non-identity translation mapping
     tt_2[73] = 0x09400405;

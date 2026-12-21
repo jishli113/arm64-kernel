@@ -1,13 +1,35 @@
 #include <stdint.h>
 #include "../kernel/kernel.hpp"
-#include "../uart/uart.hpp"
 
 constexpr uint64_t MEM_OP_EXCEPTION = 0b100111;
 constexpr uint64_t UNK_EXCEPTION = 0b000000;
 constexpr uint64_t DATA_ABORT_SAME_EL = 0b100101;
 constexpr uint64_t SVC_EXCEPTION = 0b00010101;
 
-extern "C" void exception_handler(uint32_t entry_number) {
+static uint64_t irq_count;
+
+static uint64_t handle_irq() {
+    uint32_t iar = gic_acknowledge();
+    uint32_t id = iar & 0x3FFu;
+    if (id == 30) {
+        irq_count++;
+        timer_rearm();
+        kprint("IRQ ");
+        print_register_value(irq_count);
+        kprint(" EL0 ");
+        print_register_value(*reinterpret_cast<volatile uint64_t*>(0x2000));
+        kprint("\n");
+    }
+    if (id < 1020) {
+        gic_end_interrupt(iar);
+    }
+    return 0;
+}
+
+extern "C" uint64_t exception_handler(uint64_t entry_number,CPUContext* context) {
+    if (entry_number == 9) {
+        return handle_irq();
+    }
     // Reading value from ESR, ELR, FAR registers
     uint64_t esr;
     asm volatile("mrs %0, esr_el1" : "=r"(esr));
@@ -35,6 +57,7 @@ extern "C" void exception_handler(uint32_t entry_number) {
             kprint("Unmarked Exception\n");
             break;
     }
+    uint64_t result = 0;
     uint64_t val;
     switch(entry_number) {
         case 4:
@@ -51,14 +74,35 @@ extern "C" void exception_handler(uint32_t entry_number) {
             break;
         case 8:
         {
-            asm volatile ("mov %0, x11" : "=r"(val));
+            asm volatile ("mov %0, x19" : "=r"(val));
             kprint("\nSynchronous Exception (lower EL)\n");
             kprint("EL0 Print Message: \n");
             print_register_value(val);
             kprint("\n");
+            uint64_t svc_imm_val = esr << 48;
+            svc_imm_val = (svc_imm_val >> 48) & 0xFFFF;
+            print_register_value(svc_imm_val);
+            kprint("\n");
+            if (svc_imm_val == 0x0) {
+                uint64_t ret_func_ptr = (uint64_t)&kernel_el0_return;
+                asm volatile ("mov x20, #0x3c5\n\t"
+                    "msr spsr_el1, x20\n\t"
+                    "msr elr_el1, %0" : "=r"(ret_func_ptr));
+            } else if (svc_imm_val == 0x1) {
+                char* word_address;
+                asm volatile ("mov %0, x22" : "=r"(word_address));
+                print_register_value((uint64_t)word_address);
+                kprint("\nHello World!!!!: \n");
+                int idx = 0;
+                while (word_address[idx] != '\0') {
+                    uart_putc(word_address[idx]);
+                    word_address = ((char*) word_address + 1);
+                }
+                result = 0xBEEF;
+            }
             break;
         }
-        case 9:
+        case 9: //Interrupt Timer for now
             kprint("Asynchronous IRQ Exception (lower EL)");
             break;
         case 10: 
@@ -77,6 +121,7 @@ extern "C" void exception_handler(uint32_t entry_number) {
     while (true && entry_number != 8) {
         asm volatile("wfe");
     }
+    return result;
 }
 // Unreachable Exceptions
 extern "C" void halt_handler() {
