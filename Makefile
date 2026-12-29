@@ -12,7 +12,11 @@ LDFLAGS  = -T link.ld
 BUILD   = build
 TARGET  = $(BUILD)/kernel.elf
 OBJS    = $(BUILD)/boot/boot.o $(BUILD)/kernel/kernel.o $(BUILD)/uart/uart.o $(BUILD)/vector_table/vector_table.o \
-			$(BUILD)/exceptions/exceptions.o $(BUILD)/mmu/mmu.o
+			$(BUILD)/exceptions/exceptions.o $(BUILD)/mmu/mmu.o $(BUILD)/process/scheduler.o $(BUILD)/utils/mem.o
+
+CLANG_FORMAT ?= clang-format
+FORMAT_SRCS   = $(shell find . -path ./$(BUILD) -prune -o \
+                  \( -name '*.cpp' -o -name '*.hpp' -o -name '*.h' \) -print)
 
 all: $(TARGET)
 
@@ -48,4 +52,7 @@ gdb: $(TARGET)
 		-kernel $(TARGET) \
 		-S -gdb tcp::1234
 
-.PHONY: all run dump clean
+format:
+	$(CLANG_FORMAT) -i $(FORMAT_SRCS)
+
+.PHONY: all run dump clean gdb format

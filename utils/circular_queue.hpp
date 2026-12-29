@@ -1,3 +1,4 @@
+#pragma once
 #include "../process/pcb.hpp"
 class CircularQueue {
 public:
@@ -33,13 +34,19 @@ public:
     }
     uint64_t daif_lock() {
         uint64_t daif_state_store;
-        asm volatile ("mrs %0, daif" : : "=r"(daif_state_store) : "memory");
+        asm volatile ("mrs %0, daif" : "=r"(daif_state_store) :: "memory");
         uint64_t masked_irq_daif = daif_state_store | 0x40;
         asm volatile ("msr daif, %0" : : "r"(masked_irq_daif) : "memory");
         return daif_state_store;
     }
     void daif_unlock(uint64_t state) {
         asm volatile ("msr daif, %0" : : "r"(state) : "memory");
+    }
+    bool is_full() {
+        return count == size;
+    }
+    bool is_empty() {
+        return count == 0;
     }
 private:
     const int size = 10;

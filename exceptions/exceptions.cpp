@@ -1,5 +1,7 @@
 #include <stdint.h>
 #include "../kernel/kernel.hpp"
+#include "../process/scheduler.hpp"
+#include "../process/pcb.hpp"
 
 constexpr uint64_t MEM_OP_EXCEPTION = 0b100111;
 constexpr uint64_t UNK_EXCEPTION = 0b000000;
@@ -26,7 +28,7 @@ static uint64_t handle_irq() {
     return 0;
 }
 
-extern "C" uint64_t exception_handler(uint64_t entry_number,CPUContext* context) {
+extern "C" uint64_t exception_handler(uint64_t entry_number, CPUContext* context) {
     if (entry_number == 9) {
         return handle_irq();
     }
@@ -74,37 +76,53 @@ extern "C" uint64_t exception_handler(uint64_t entry_number,CPUContext* context)
             break;
         case 8:
         {
-            asm volatile ("mov %0, x19" : "=r"(val));
             kprint("\nSynchronous Exception (lower EL)\n");
-            kprint("EL0 Print Message: \n");
-            print_register_value(val);
             kprint("\n");
             uint64_t svc_imm_val = esr << 48;
             svc_imm_val = (svc_imm_val >> 48) & 0xFFFF;
-            print_register_value(svc_imm_val);
-            kprint("\n");
-            if (svc_imm_val == 0x0) {
-                uint64_t ret_func_ptr = (uint64_t)&kernel_el0_return;
-                asm volatile ("mov x20, #0x3c5\n\t"
-                    "msr spsr_el1, x20\n\t"
-                    "msr elr_el1, %0" : "=r"(ret_func_ptr));
-            } else if (svc_imm_val == 0x1) {
-                char* word_address;
-                asm volatile ("mov %0, x22" : "=r"(word_address));
-                print_register_value((uint64_t)word_address);
-                kprint("\nHello World!!!!: \n");
-                int idx = 0;
-                while (word_address[idx] != '\0') {
-                    uart_putc(word_address[idx]);
-                    word_address = ((char*) word_address + 1);
+            switch (svc_imm_val) {
+                case 0:
+                { //return to kernel
+                    uint64_t ret_func_ptr = (uint64_t)&kernel_el0_return;
+                    asm volatile ("mov x20, #0x3c5\n\t"
+                        "msr spsr_el1, x20\n\t"
+                        "msr elr_el1, %0" : "=r"(ret_func_ptr));
+                    break;
                 }
-                result = 0xBEEF;
+                case 1:{
+                    char* word_address;
+                    asm volatile ("mov %0, x22" : "=r"(word_address));
+                    print_register_value((uint64_t)word_address);
+                    kprint("\nHello World!!!!: \n");
+                    int idx = 0;
+                    while (word_address[idx] != '\0') {
+                        uart_putc(word_address[idx]);
+                        word_address = ((char*) word_address + 1);
+                    }
+                    result = 0xBEEF;
+                    break;}
+                case 2:{ // yield
+                    if (!run_queue.is_empty()) {
+                        ProcessControlBlock* next = run_queue.consumer();
+                        run_queue.producer(current_process);
+                        current_process = next;
+                    }
+                    break;
+                }
+                case 3:{
+                    break;
+                }
             }
+            //Point sp to the current process PCB
+            asm volatile("msr sp_el0, %0" : : "r"(&(current_process->context)));
             break;
         }
         case 9: //Interrupt Timer for now
             kprint("Asynchronous IRQ Exception (lower EL)");
-            break;
+            //Placeholder, doing it on current process for now
+            current_process->setContext(context);
+            //Round Robin determine new process
+            return (uint64_t)current_process;
         case 10: 
             kprint("Asynchronous FIQ Exception (lower EL)");
             break;

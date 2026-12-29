@@ -4,12 +4,17 @@
 #include "kernel.hpp"
 #include "../process/pcb.hpp"
 
-extern const char HEX_VALS[] = "0123456789ABCDEF";
-extern uint64_t process_id_counter = 0;
-extern ProcessControlBlock* current_process = nullptr;
+const char HEX_VALS[] = "0123456789ABCDEF";
+uint64_t process_id_counter = 0;
+ProcessControlBlock* current_process = nullptr;
 uint64_t inc_process_id_counter() {
     return process_id_counter ++;
 }
+
+alignas(4096) uint64_t tt3_0[512];
+alignas(4096) uint64_t tt3_1[512];
+alignas(4096) uint64_t tt3_2[512];
+alignas(4096) uint64_t tt3ram[512];
 
 extern "C" void print_register_value(uint64_t register_val) {
     uint8_t byte;
@@ -97,6 +102,16 @@ extern "C" void kernel_main() {
     tt_2[1] = 0x40400401;
     clean_data_line(reinterpret_cast<uint64_t>(&tt_2[1])); // Flushing it out of data cache into lower level memory
     invalidate_tlb(); // Invalidating TLB so it can read lower level memory
+    uint64_t tcr = 0x80100010;
+    asm volatile(
+        "dsb sy\n\t"
+        "msr tcr_el1, %0\n\t"
+        "isb\n\t"
+        "tlbi vmalle1\n\t"
+        "dsb sy\n\t"
+        "isb"
+        :: "r"(tcr) : "memory"
+    );
     (*(volatile uint64_t *)(0x200000)) = 0xFFFF;
     uint64_t pval;
     asm volatile ("mov x10, #0x200000");
@@ -105,11 +120,6 @@ extern "C" void kernel_main() {
     print_register_value(pval);
     kprint("\n");
 
-    // Switching to second process 
-    alignas(4096) uint64_t tt3_0[512];
-    alignas(4096) uint64_t tt3_1[512];
-    alignas(4096) uint64_t tt3_2[512];
-    alignas(4096) uint64_t tt3ram[512];
 
     tt3_0[0] = reinterpret_cast<uint64_t>(&tt3_1[0]) + 0x3;
     clean_data_line(reinterpret_cast<uint64_t>(&tt3_0[0]));

@@ -12,18 +12,24 @@ struct CPUContext {
 
 extern "C" [[noreturn]] void restore_context(CPUContext* context);
 
+enum class ProcessState {NEW, READY, RUNNING, BLOCKED, TERMINATED};
+
+
 struct ProcessControlBlock {
 public:
-    enum ProcessState {NEW, READY, RUNNING, BLOCKED, TERMINATED};
-
+    CPUContext context;
     ProcessControlBlock()
-        : process_id(0), process_state(NEW), context{} {}
+        : process_id(0), process_state(ProcessState::NEW), context{} {}
 
     ProcessControlBlock(uint64_t id, ProcessState state)
         : process_id(id), process_state(state), context{} {}
 
     void setProcessState(ProcessState state) {
         process_state = state;
+    }
+
+    void setContext(CPUContext* context) {
+        this->context = *context;
     }
 
     ProcessState getProcessState() const {
@@ -45,5 +51,4 @@ public:
 private:
     uint64_t process_id;
     ProcessState process_state;
-    CPUContext context;
 };
