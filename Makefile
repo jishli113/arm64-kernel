@@ -6,13 +6,13 @@ LD      = $(CROSS)ld
 OBJDUMP = $(CROSS)objdump
 
 ASFLAGS  = -g
-CXXFLAGS = -g -ffreestanding -fno-exceptions -fno-rtti -fno-stack-protector -Wall -Wextra
+CXXFLAGS = -g -ffreestanding -fno-exceptions -fno-rtti -fno-stack-protector -Wall -Wextra -MMD -MP
 LDFLAGS  = -T link.ld
 
 BUILD   = build
 TARGET  = $(BUILD)/kernel.elf
 OBJS    = $(BUILD)/boot/boot.o $(BUILD)/kernel/kernel.o $(BUILD)/uart/uart.o $(BUILD)/vector_table/vector_table.o \
-			$(BUILD)/exceptions/exceptions.o $(BUILD)/mmu/mmu.o $(BUILD)/process/scheduler.o $(BUILD)/utils/mem.o
+			$(BUILD)/exceptions/exceptions.o $(BUILD)/mmu/mmu.o $(BUILD)/process/scheduler.o $(BUILD)/utils/mem.o $(BUILD)/utils/circular_queue.o
 
 CLANG_FORMAT ?= clang-format
 FORMAT_SRCS   = $(shell find . -path ./$(BUILD) -prune -o \
@@ -56,3 +56,5 @@ format:
 	$(CLANG_FORMAT) -i $(FORMAT_SRCS)
 
 .PHONY: all run dump clean gdb format
+
+-include $(OBJS:.o=.d)

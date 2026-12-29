@@ -1,10 +1,10 @@
 #pragma once
-#include "../uart/uart.hpp"
 #include "../mmu/mmu.hpp"
 #include "../process/pcb.hpp"
 #include "../process/scheduler.hpp"
+#include "../uart/uart.hpp"
 
-extern ProcessControlBlock* current_process;
+extern ProcessControlBlock *current_process;
 extern uint64_t process_id_counter;
 
 extern "C" void print_register_value(uint64_t);
