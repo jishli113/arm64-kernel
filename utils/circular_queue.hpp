@@ -11,9 +11,8 @@ public:
   bool is_empty();
 
 private:
-  const int size = 10;
-  ProcessControlBlock
-      *queue[10]; // Setting default circular queue size at 10 for now
+  static const int size = 10;
+  ProcessControlBlock* queue[size] = {}; // Setting default circular queue size at 10 for now
   uint8_t start = 0;
   uint8_t end = 0;
   uint8_t count = 0;

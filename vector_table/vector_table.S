@@ -33,10 +33,14 @@
     // Save interrupted EL0 stack pointer
     mrs x1, sp_el0
     str x1, [sp, #264]
+
+    mrs x1, ttbr0_el1
+    str x1, [sp, #272]
 .endm
 
 
 .macro RESTORE_REGISTERS
+
     ldr x1, [sp, #248]
     msr elr_el1, x1
 
@@ -45,6 +49,13 @@
 
     ldr x1, [sp, #264]
     msr sp_el0, x1
+
+    ldr x1, [sp, #272]
+    msr ttbr0_el1, x1
+    isb
+    tlbi vmalle1
+    dsb nsh
+    isb
 
     ldp x0,  x1,  [sp, #0]
     ldp x2,  x3,  [sp, #16]
@@ -103,20 +114,11 @@ _start_vector_table:
     bl exception_handler
     
     .balign 128
-    SAVE_REGISTERS
-    mov x0, 8
-    bl exception_handler
-    RESTORE_REGISTERS
+    b el0_sync
     
 
     .balign 128
-    SAVE_REGISTERS
-    // Pass parameters
-    mov x0, #9
-    mov x1, sp
-    bl exception_handler
-    RESTORE_REGISTERS
-
+    b el0_irq
 
     .balign 128
     mov w0, 10
@@ -142,3 +144,18 @@ _start_vector_table:
     mov w0, 15
     bl halt_handler
     
+    .balign 4
+    el0_sync:
+        SAVE_REGISTERS
+        mov x0, 8
+        mov x1, sp
+        bl exception_handler
+        RESTORE_REGISTERS
+    
+    el0_irq:
+        SAVE_REGISTERS
+        // Pass parameters
+        mov x0, #9
+        mov x1, sp
+        bl exception_handler
+        RESTORE_REGISTERS

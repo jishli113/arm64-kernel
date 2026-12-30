@@ -16,3 +16,6 @@ uint32_t gic_acknowledge();
 void gic_end_interrupt(uint32_t iar);
 void timer_init();
 void timer_rearm();
+extern void invalidate_tlb();
+
+extern const uint32_t TIMER_IRQ;

@@ -5,9 +5,10 @@
 
 struct CPUContext {
   uint64_t registers[31];   // x0-x30
-  uint64_t stack_pointer;   // SP_EL0
   uint64_t program_counter; // ELR_EL1
   uint64_t processor_state; // SPSR_EL1
+  uint64_t stack_pointer;   // SP_EL0
+  uint64_t* translation_table_root;
 };
 
 extern "C" [[noreturn]] void restore_context(CPUContext *context);
@@ -17,6 +18,8 @@ enum class ProcessState { NEW, READY, RUNNING, BLOCKED, TERMINATED };
 struct ProcessControlBlock {
 public:
   CPUContext context;
+  uint64_t process_id;
+  ProcessState process_state;
   ProcessControlBlock()
       : process_id(0), process_state(ProcessState::NEW), context{} {}
 
@@ -34,8 +37,4 @@ public:
   CPUContext *getContext() { return &context; }
 
   [[noreturn]] void returnContext() { restore_context(&context); }
-
-private:
-  uint64_t process_id;
-  ProcessState process_state;
 };

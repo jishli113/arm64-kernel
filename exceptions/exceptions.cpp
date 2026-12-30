@@ -11,29 +11,8 @@ constexpr uint64_t SVC_EXCEPTION = 0b00010101;
 
 static uint64_t irq_count;
 
-static uint64_t handle_irq() {
-  uint32_t iar = gic_acknowledge();
-  uint32_t id = iar & 0x3FFu;
-  if (id == 30) {
-    irq_count++;
-    timer_rearm();
-    kprint("IRQ ");
-    print_register_value(irq_count);
-    kprint(" EL0 ");
-    print_register_value(*reinterpret_cast<volatile uint64_t *>(0x2000));
-    kprint("\n");
-  }
-  if (id < 1020) {
-    gic_end_interrupt(iar);
-  }
-  return 0;
-}
-
 extern "C" uint64_t exception_handler(uint64_t entry_number,
                                       CPUContext *context) {
-  if (entry_number == 9) {
-    return handle_irq();
-  }
   // Reading value from ESR, ELR, FAR registers
   uint64_t esr;
   asm volatile("mrs %0, esr_el1" : "=r"(esr));
@@ -81,6 +60,7 @@ extern "C" uint64_t exception_handler(uint64_t entry_number,
     kprint("\n");
     uint64_t svc_imm_val = esr << 48;
     svc_imm_val = (svc_imm_val >> 48) & 0xFFFF;
+    print_register_value(svc_imm_val);
     switch (svc_imm_val) {
     case 0: { // return to kernel
       uint64_t ret_func_ptr = (uint64_t)&kernel_el0_return;
@@ -104,33 +84,55 @@ extern "C" uint64_t exception_handler(uint64_t entry_number,
       break;
     }
     case 2: { // yield
-      if (!run_queue.is_empty()) {
-        ProcessControlBlock *next = run_queue.consumer();
-        run_queue.producer(current_process);
-        current_process = next;
-      }
+      kprint("Current Process ID: \n");
+      print_register_value(current_process->process_id);
+      current_process->setContext(context);
+      schedule();
+      *context = current_process->context;
       break;
     }
     case 3: {
       break;
     }
     }
-    // Point sp to the current process PCB
-    asm volatile("msr sp_el0, %0" : : "r"(&(current_process->context)));
+    invalidate_tlb();
     break;
   }
-  case 9: // Interrupt Timer for now
+  case 9: {// Interrupt Timer for now
     kprint("Asynchronous IRQ Exception (lower EL)");
     // Placeholder, doing it on current process for now
-    current_process->setContext(context);
     // Round Robin determine new process
-    return (uint64_t)current_process;
-  case 10:
+    uint32_t gicc_iar = gic_acknowledge(); // Interrupt Acknowledge Register
+    uint32_t timer_id_code = gicc_iar & 0x3FF; // Bits 0-9
+    if (timer_id_code == 1023) {
+        break; // spurious end of interrupt
+    }
+    if (timer_id_code == TIMER_IRQ) {
+        timer_rearm();
+    }
+    gic_end_interrupt(gicc_iar);
+    if (timer_id_code == TIMER_IRQ) {
+        kprint("pid value: \n");
+        print_register_value(current_process->process_id);
+        kprint("\n");
+        kprint("x19 regiser value: \n");
+        print_register_value(current_process->context.registers[19]);
+        kprint("\n");
+        current_process->setContext(context);
+        schedule();
+        *context = current_process->context;
+        invalidate_tlb();
+    }
+    return 0;
+}
+  case 10: {
     kprint("Asynchronous FIQ Exception (lower EL)");
     break;
-  case 11:
+  }
+  case 11: {
     kprint("System Error (lower EL)");
     break;
+  }
   }
   kprint("\nESR: ");
   print_register_value(esr);
@@ -138,8 +140,10 @@ extern "C" uint64_t exception_handler(uint64_t entry_number,
   print_register_value(elr);
   kprint("\nFAR: ");
   print_register_value(far);
-  while (true && entry_number != 8) {
-    asm volatile("wfe");
+  if (entry_number != 8) {
+    while (true) {
+      asm volatile("wfe");
+    }
   }
   return result;
 }

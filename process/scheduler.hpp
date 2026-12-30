@@ -5,3 +5,4 @@
 extern CircularQueue run_queue;
 extern void round_robin_select();
 extern void round_robin_insert(ProcessControlBlock &pcb);
+extern void schedule();
